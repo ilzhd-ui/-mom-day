@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+
+        <link rel="stylesheet" href="styles.css" />
+    </head>
+    <body>
+
+       <script src="script.js"></script>
+    </body>
+</html>
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>С Днём Матери!</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Marck+Script&display=swap" rel="stylesheet">
+
+<style>
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+
+    body {
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-family: 'Caveat', cursive;
+        background: linear-gradient(135deg, #ffe5ec, #ffc2d1, #ffb3c6);
+        overflow-x: hidden;
+        padding: 20px;
+    }
+
+    /* Канвас для фейерверков */
+    #fireworks {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 1;
+    }
+
+    .card {
+        background: rgba(255, 255, 255, 0.9);
+        padding: 40px 30px;
+        border-radius: 25px;
+        text-align: center;
+        max-width: 600px;
+        width: 100%;
+        box-shadow: 0 20px 40px rgba(214, 51, 132, 0.25);
+        z-index: 2;
+        position: relative;
+        animation: fadeIn 1s ease;
+    }
+
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(30px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .main-flower {
+        font-size: 4rem;
+        animation: bounce 2s infinite;
+    }
+
+    @keyframes bounce {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-12px); }
+    }
+
+    h1 {
+        font-family: 'Marck Script', cursive;
+        font-size: 3.2rem;
+        color: #d63384;
+        margin: 10px 0 15px;
+    }
+
+    .subtitle {
+        font-size: 1.6rem;
+        color: #555;
+        margin-bottom: 25px;
+    }
+
+    button {
+        background: #ff4d8d;
+        color: white;
+        border: none;
+        padding: 14px 28px;
+        font-size: 1.3rem;
+        font-family: 'Caveat', cursive;
+        font-weight: 700;
+        border-radius: 50px;
+        cursor: pointer;
+        transition: 0.3s;
+        box-shadow: 0 8px 20px rgba(255, 77, 141, 0.4);
+        margin: 5px;
+    }
+
+    button:hover {
+        background: #d63384;
+        transform: scale(1.05);
+    }
+
+    #letter {
+        margin-top: 25px;
+        font-size: 1.55rem;
+        line-height: 1.5;
+        color: #333;
+    }
+
+    #typing {
+        white-space: pre-line;
+        min-height: 180px;
+    }
+
+    .hidden {
+        display: none;
+    }
+
+    .heart, .flower {
+        position: fixed;
+        top: -50px;
+        pointer-events: none;
+        z-index: 1;
+        animation: fall linear forwards;
+    }
+
+    @keyframes fall {
+        to {
+            transform: translateY(110vh) rotate(360deg);
+            opacity: 0.6;
+        }
+    }
+
+    @media (max-width: 600px) {
+        h1 { font-size: 2.4rem; }
+        .card { padding: 30px 20px; }
+    }
+</style>
+</head>
+<body>
+
+<canvas id="fireworks"></canvas>
+
+<div class="card">
+    <div class="main-flower">💐</div>
+    <h1>С Днём Матери!</h1>
+    <p class="subtitle">У меня есть для тебя кое-что особенное...</p>
+
+    <button id="openBtn">Открыть поздравление 💌</button>
+
+    <div id="letter" class="hidden">
+        <p id="typing"></p>
+        <br>
+        <button id="flowersBtn">Подарить цветы 🌷</button>
+    </div>
+</div>
+
+<script>
+    const openBtn = document.getElementById('openBtn');
+    const flowersBtn = document.getElementById('flowersBtn');
+    const letter = document.getElementById('letter');
+    const typingElement = document.getElementById('typing');
+
+    // ===== ФЕЕРВЕРКИ =====
+    const canvas = document.getElementById('fireworks');
+    const ctx = canvas.getContext('2d');
+    let W, H;
+    let rockets = [];
+    let sparks = [];
+    let showInterval = null;
+
+    const colors = ['#ff4d8d', '#ffd700', '#ff7fbf', '#ffffff', '#7fdbff', '#b388ff', '#ff8a65'];
+
+    function resize() {
+        W = canvas.width = window.innerWidth;
+        H = canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    function rand(min, max) {
+        return Math.random() * (max - min) + min;
+    }
+
+    class Rocket {
+        constructor(x, targetY) {
+            this.x = x;
+            this.y = H;
+            this.targetY = targetY;
+            this.vy = -rand(10, 14);
+            this.color = colors[Math.floor(Math.random() * colors.length)];
+            this.trail = [];
+        }
+
+        // Возвращает true, когда ракета пора взрываться
+        update() {
+            this.trail.push({ x: this.x, y: this.y });
+            if (this.trail.length > 8) this.trail.shift();
+
+            this.y += this.vy;
+            this.vy += 0.12;
+
+            return this.y <= this.targetY || this.vy >= 0;
+        }
+
+        draw() {
+            this.trail.forEach((p, i) => {
+                ctx.globalAlpha = i / this.trail.length * 0.5;
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, 2, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.globalAlpha = 1;
+            ctx.fillStyle = '#fff';
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, 3, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+
+    class Spark {
+        constructor(x, y, color) {
+            const angle = rand(0, Math.PI * 2);
+            const speed = rand(2, 7);
+            this.x = x;
+            this.y = y;
+            this.vx = Math.cos(angle) * speed;
+            this.vy = Math.sin(angle) * speed;
+            this.alpha = 1;
+            this.color = color;
+        }
+
+        // Возвращает false, когда искра погасла
+        update() {
+            this.vx *= 0.96;
+            this.vy *= 0.96;
+            this.vy += 0.05;
+            this.x += this.vx;
+            this.y += this.vy;
+            this.alpha -= 0.012;
+            return this.alpha > 0;
+        }
+
+        draw() {
+            ctx.globalAlpha = Math.max(this.alpha, 0);
+            ctx.fillStyle = this.color;
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, 2, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+
+    function explode(x, y, baseColor) {
+        const count = Math.floor(rand(60, 90));
+        for (let i = 0; i < count; i++) {
+            // Часть искр одного цвета, часть — разноцветные
+            const color = Math.random() < 0.6
+                ? baseColor
+                : colors[Math.floor(Math.random() * colors.length)];
+            sparks.push(new Spark(x, y, color));
+        }
+    }
+
+    function launchRocket() {
+        rockets.push(new Rocket(rand(W * 0.1, W * 0.9), rand(H * 0.1, H * 0.45)));
+    }
+
+    // Залп из нескольких ракет подряд
+    function burst(count) {
+        for (let i = 0; i < count; i++) {
+            setTimeout(launchRocket, i * 250);
+        }
+    }
+
+    // Автоматический показ фейерверков
+    function startShow() {
+        if (showInterval) return;
+        showInterval = setInterval(launchRocket, 900);
+    }
+
+    function animateFireworks() {
+        ctx.clearRect(0, 0, W, H);
+
+        rockets = rockets.filter(r => {
+            const shouldExplode = r.update();
+            r.draw();
+            if (shouldExplode) {
+                explode(r.x, r.y, r.color);
+                return false;
+            }
+            return true;
+        });
+
+        sparks = sparks.filter(s => {
+            const alive = s.update();
+            if (alive) s.draw();
+            return alive;
+        });
+
+        ctx.globalAlpha = 1;
+        requestAnimationFrame(animateFireworks);
+    }
+    animateFireworks();
+
+    // ===== ОСНОВНАЯ ЛОГИКА =====
+    openBtn.addEventListener('click', () => {
+        const message = `Дорогая мамуля!
+
+Спасибо тебе за твою бесконечную любовь, заботу и тепло. Ты — самый важный человек в моей жизни.
+
+Спасибо за то, что всегда поддерживаешь, веришь в меня и согреваешь своей улыбкой даже в самые трудные дни.
+
+Пусть каждый твой день будет наполнен радостью, здоровьем и счастьем!
+
+Я очень тебя люблю! ❤️
+
+С любовью, твой ребёнок`;
+
+        letter.classList.remove('hidden');
+        openBtn.style.display = 'none';
+
+        // Запуск фейерверков
+        burst(5);
+        startShow();
+
+        // Эффект печатающегося текста
+        let i = 0;
+        function typeWriter() {
+            if (i < message.length) {
+                typingElement.textContent += message.charAt(i);
+                i++;
+                setTimeout(typeWriter, 35);
+            }
+        }
+        typeWriter();
+    });
+
+    // Падающие сердечки на фоне
+    function createFallingEmoji(emojis) {
+        const el = document.createElement('div');
+        el.className = 'heart';
+        el.innerHTML = emojis[Math.floor(Math.random() * emojis.length)];
+        el.style.left = Math.random() * 100 + 'vw';
+        el.style.fontSize = (Math.random() * 20 + 15) + 'px';
+        el.style.animationDuration = (Math.random() * 3 + 4) + 's';
+        document.body.appendChild(el);
+
+        setTimeout(() => el.remove(), 7000);
+    }
+
+    setInterval(() => {
+        createFallingEmoji(['❤️', '💖', '💗', '🌸']);
+    }, 400);
+
+    // Дождь из цветов и большой залп фейерверков по кнопке
+    flowersBtn.addEventListener('click', () => {
+        for (let i = 0; i < 40; i++) {
+            setTimeout(() => {
+                createFallingEmoji(['🌷', '🌹', '🌸', '💐', '🌺', '💖']);
+            }, i * 100);
+        }
+        burst(12);
+        flowersBtn.textContent = 'С любовью для тебя! 💐';
+    });
+</script>
+
+</body>
+</html>
